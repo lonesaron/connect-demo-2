@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Phone Controller</title>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <h2>📱 Phone Controller</h2>
+  <div id="status">Waiting...</div>
+  <div id="track">No track</div>
+  <div id="volume">Volume: 50%</div>
+
+  <hr>
+
+  <button onclick="sendCmd('play')">▶️ Play</button>
+  <button onclick="sendCmd('pause')">⏸️ Pause</button>
+  <br><br>
+  <label>Volume: <input type="range" min="0" max="100" value="50" onchange="sendCmd('volume', this.value)"></label>
+  <br><br>
+  <div id="devices"></div>
+
+  <script>
+    const socket = io();
+    
+    socket.emit('register', { name: 'My Phone', type: 'controller' });
+
+    function sendCmd(type, value) {
+      socket.emit('command', { type, value });
+    }
+
+    socket.on('state-update', (state) => {
+      document.getElementById('status').textContent = 
+        state.isPlaying ? '▶️ Playing' : '⏸️ Paused';
+      document.getElementById('track').textContent = state.currentTrack;
+      document.getElementById('volume').textContent = `Volume: ${state.volume}%`;
+
+      // Build device selector
+      let html = '<h4>Select Active Device:</h4>';
+      for (const id in state.devices) {
+        const dev = state.devices[id];
+        const selected = state.activeDevice === id ? '✅ ' : '';
+        html += `<button onclick="sendCmd('set-device', '${id}')">${selected}${dev.name} (${dev.type})</button><br>`;
+      }
+      document.getElementById('devices').innerHTML = html;
+    });
+  </script>
+</body>
+</html>
